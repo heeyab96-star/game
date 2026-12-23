@@ -48,6 +48,10 @@ textarea{width:100%;height:11em;font:inherit;background:var(--card);color:var(--
 .status{min-height:1.5em;font-size:.8rem;color:var(--mut);margin:0 0 6px}
 button:disabled{opacity:.4}
 .link{border:0;background:none;color:var(--mut);text-decoration:underline;margin-top:24px;padding:0}
+.roster{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px;margin-bottom:10px}
+.roster p{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;margin:0;padding:8px 0;font-size:.92rem}
+.roster b{color:var(--court)}
+.roster span{word-break:keep-all;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -55,6 +59,7 @@ button:disabled{opacity:.4}
 <h1><span></span>배드민턴 복식 대진표</h1>
 <p class="status" id="summary"></p>
 <div class="row" id="groups"></div>
+<div id="roster"></div>
 <div class="row" id="tabs"></div>
 <p class="status" id="status" role="status">불러오는 중…</p>
 <div id="view"></div>
@@ -133,12 +138,26 @@ function btns(el,items,on,pick){
   [...el.children].forEach((b,i)=>b.onclick=()=>pick(i));
 }
 
+// 선택한 조의 참가자 명단 (가나다순)
+function roster(){
+  const rows=data.map((d,i)=>{
+    const list=d.names.slice(0,d.order?d.size:d.n).map(x=>x.trim()).filter(Boolean);
+    const count=d.order?d.size:list.length;
+    if(!count)return null;
+    const all=d.order?[...Array(d.size).keys()].map(k=>nm(d,k)):list;
+    return {i,count,all:all.sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}))};
+  }).filter(r=>r&&r.i===g);
+  const box=$('#roster');
+  box.hidden=!rows.length;
+  box.innerHTML=rows.map(r=>`<div class="roster"><p><b>${r.i+1}조 ${r.count}명</b><span>${r.all.map(esc).join(', ')}</span></p></div>`).join('');
+}
 function render(){
   if(!data)return;
   const d=cur(),adm=!!pin;
   if(!adm&&tab===0)tab=1;
   $('#summary').textContent=adm?'경기이사 화면 · '+(data.map((x,i)=>x.order?`${i+1}조 ${done(x)}/${x.size}`:'').filter(Boolean).join(' · ')||'대진표 없음'):'';
   btns($('#groups'),G.map(i=>(i+1)+'조'),g,i=>{g=i;render()});
+  roster();
   if(!adm)[...$('#groups').children].forEach((b,i)=>b.disabled=!data[i].order&&i!==g);
   const tabs=adm?[[0,'① 명단'],[1,'② 대진·점수'],[2,'③ 순위']]:[[1,'대진·점수'],[2,'순위']];
   btns($('#tabs'),tabs.map(t=>t[1]),tabs.findIndex(t=>t[0]===tab),i=>{tab=tabs[i][0];render()});
